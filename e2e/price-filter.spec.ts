@@ -15,9 +15,9 @@ test("the price slider: the label rides with the thumb, and the filter applies o
   const box = (await min.boundingBox())!;
   const before = (await tag.boundingBox())!;
   const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + 11, y);
+  await page.mouse.move(box.x + 12, y);
   await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + 11 + box.width * 0.3 * (i / 8), y);
+  for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + 12 + box.width * 0.3 * (i / 8), y);
 
   // Mid-drag: a new price, further right, and nothing applied yet.
   await expect(tag).not.toHaveText("$36");

@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import shopifyImageLoader from "./image-loader";
 import { sortRooms } from "./rooms";
-import { slugify } from "./slug";
+import { slugify, titleCase } from "./slug";
 import { serializeJsonLd } from "./structured-data";
 import { tagsForTopic, verifyShopifyHmac } from "./webhook";
 
@@ -65,5 +65,18 @@ describe("Shopify webhooks", () => {
       "collection:dining",
     ]);
     expect(tagsForTopic("orders/create", {})).toEqual([]);
+  });
+});
+
+describe("titleCase", () => {
+  it("gives every product name the same style", () => {
+    expect(titleCase("Walnut dining table with sculpted base")).toBe("Walnut Dining Table with Sculpted Base");
+    expect(titleCase("Private Studio Suite With Designer Desk")).toBe("Private Studio Suite with Designer Desk");
+    expect(titleCase("Handcrafted Ceramic Vase In Sand Glaze")).toBe("Handcrafted Ceramic Vase in Sand Glaze");
+  });
+
+  it("keeps acronyms and capitalises a first or last minor word", () => {
+    expect(titleCase("NZ wool runner")).toBe("NZ Wool Runner");
+    expect(titleCase("the table to sit at")).toBe("The Table to Sit At");
   });
 });

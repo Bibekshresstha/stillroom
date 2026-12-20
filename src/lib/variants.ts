@@ -23,8 +23,24 @@ export function findVariant(product: Pick<ProductSummary, "variants">, selection
   return product.variants.find((variant) => variant.selectedOptions.every((o) => selection[o.name] === o.value));
 }
 
-export function defaultVariant(product: Pick<ProductSummary, "variants">): Variant | undefined {
-  return product.variants.find((v) => v.availableForSale) ?? product.variants[0];
+/**
+ * The variant a product page opens on: one whose option values the title
+ * names ("Walnut Dining Table" opens on Walnut), else the first one in stock.
+ */
+export function defaultVariant(product: Pick<ProductSummary, "variants"> & { title?: string }): Variant | undefined {
+  const available = product.variants.filter((v) => v.availableForSale);
+  const pool = available.length ? available : product.variants;
+  if (product.title) {
+    const words = ` ${slugify(product.title).replace(/-/g, " ")} `;
+    const named = (v: Variant) =>
+      v.selectedOptions.filter((o) => words.includes(` ${slugify(o.value).replace(/-/g, " ")} `)).length;
+    const best = pool.reduce<{ v: Variant | undefined; n: number }>(
+      (acc, v) => (named(v) > acc.n ? { v, n: named(v) } : acc),
+      { v: undefined, n: 0 },
+    );
+    if (best.v) return best.v;
+  }
+  return pool[0];
 }
 
 /**
@@ -33,7 +49,7 @@ export function defaultVariant(product: Pick<ProductSummary, "variants">): Varia
  * select a combination that doesn't exist.
  */
 export function resolveVariant(
-  product: Pick<ProductSummary, "variants" | "options">,
+  product: Pick<ProductSummary, "variants" | "options"> & { title?: string },
   params: ParamsLike,
 ): Variant | undefined {
   const fallback = defaultVariant(product);

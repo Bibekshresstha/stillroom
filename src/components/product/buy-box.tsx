@@ -20,7 +20,10 @@ import {
   selectionToSearch,
 } from "@/lib/variants";
 
-export type BuyBoxProduct = Pick<Product, "handle" | "title" | "options" | "variants"> & { image: ShopImage | null };
+export type BuyBoxProduct = Pick<Product, "handle" | "title" | "options" | "variants"> & {
+  image: ShopImage | null;
+  variantsSharePhoto?: boolean;
+};
 
 type ViewProps = { product: BuyBoxProduct; variant: Variant | undefined };
 
@@ -114,6 +117,12 @@ function OptionPicker({ product, variant, form }: ViewProps & { form: React.RefO
                   );
                 })}
               </div>
+              {product.variantsSharePhoto ? (
+                // The catalog has one photo per piece, so the gallery can't switch with the choice.
+                <p className="mt-2.5 text-sm text-ink-soft">
+                  Photos show one {option.name.toLowerCase()}; yours is made in the one you choose.
+                </p>
+              ) : null}
             </fieldset>
           );
         })}

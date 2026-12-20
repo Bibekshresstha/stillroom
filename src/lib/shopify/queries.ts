@@ -89,6 +89,9 @@ const PRODUCT_FULL = /* GraphQL */ `
       nodes {
         id
         title
+        image {
+          url
+        }
         availableForSale
         sku
         price {

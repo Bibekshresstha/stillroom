@@ -55,6 +55,8 @@ export type Product = ProductSummary & {
   vendor: string;
   updatedAt: string;
   collections: { handle: string; title: string }[];
+  /** Every variant shows the same photo, so the gallery can't show the chosen option. */
+  variantsSharePhoto: boolean;
 };
 
 export type Collection = {

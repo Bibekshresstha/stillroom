@@ -465,7 +465,7 @@ html.lenis body {
 
 /* ---------- Price range slider (components/listing/price-range.tsx) ---------- */
 .price-range {
-  --thumb: 22px;
+  --thumb: 24px; /* WCAG 2.2 target size minimum */
 }
 @media (pointer: coarse) {
   .price-range {

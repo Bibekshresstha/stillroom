@@ -8,7 +8,9 @@ import type { ShopImage } from "@/lib/shopify/types";
 
 /**
  * Product gallery: a cropped main image with thumbnails, and a full-screen
- * <dialog> lightbox that shows the whole uncropped photograph.
+ * <dialog> lightbox that shows the whole uncropped photograph. On phones the
+ * thumbnail row would sit under the sticky add-to-cart bar, so phones swipe
+ * the photo instead, with previous/next buttons and a counter on top of it.
  */
 export function Gallery({ images, title, handle }: { images: ShopImage[]; title: string; handle: string }) {
   const [index, setIndex] = useState(0);
@@ -17,6 +19,11 @@ export function Gallery({ images, title, handle }: { images: ShopImage[]; title:
   const current = images[index] ?? images[0];
 
   const step = useCallback((delta: number) => setIndex((i) => (i + delta + count) % count), [count]);
+
+  // Swipe on phones: a mostly sideways drag of 40px or more changes the photo
+  // and doesn't also open the lightbox.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
 
   function onLightboxKey(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key === "ArrowRight") {
@@ -39,8 +46,28 @@ export function Gallery({ images, title, handle }: { images: ShopImage[]; title:
         <ViewTransition name={`product-${handle}`} share="morph" default="none">
           <button
             type="button"
-            onClick={() => lightbox.current?.showModal()}
-            className="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden bg-paper-deep"
+            onClick={() => {
+              if (swiped.current) {
+                swiped.current = false;
+                return;
+              }
+              lightbox.current?.showModal();
+            }}
+            onPointerDown={(event) => {
+              swipe.current = event.pointerType === "mouse" ? null : { x: event.clientX, y: event.clientY };
+            }}
+            onPointerUp={(event) => {
+              const start = swipe.current;
+              swipe.current = null;
+              if (!start || count < 2) return;
+              const dx = event.clientX - start.x;
+              const dy = event.clientY - start.y;
+              if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                swiped.current = true;
+                step(dx < 0 ? 1 : -1);
+              }
+            }}
+            className="group relative block aspect-[4/5] w-full cursor-zoom-in touch-pan-y overflow-hidden bg-paper-deep"
             aria-label={`Enlarge image ${index + 1} of ${count}: ${current.alt}`}
             aria-haspopup="dialog"
             data-fly-source
@@ -60,10 +87,24 @@ export function Gallery({ images, title, handle }: { images: ShopImage[]; title:
             </span>
           </button>
         </ViewTransition>
+        {count > 1 ? (
+          <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-paper/90 p-1 lg:hidden">
+            <button type="button" onClick={() => step(-1)} className={iconButton} aria-label="Previous image">
+              <ChevronLeftIcon size={18} />
+            </button>
+            <p className="min-w-10 text-center text-sm text-ink tabular" aria-live="polite">
+              <span className="sr-only">Image </span>
+              {index + 1} / {count}
+            </p>
+            <button type="button" onClick={() => step(1)} className={iconButton} aria-label="Next image">
+              <ChevronRightIcon size={18} />
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {count > 1 ? (
-        <ul className="flex gap-3 lg:w-20 lg:flex-col" aria-label="Product images">
+        <ul className="hidden gap-3 lg:flex lg:w-20 lg:flex-col" aria-label="Product images">
           {images.map((image, i) => (
             <li key={image.url} className="w-[4.5rem] lg:w-full">
               <button

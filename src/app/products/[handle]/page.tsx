@@ -109,6 +109,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[hand
                   options: product.options,
                   variants: product.variants,
                   image: lead,
+                  variantsSharePhoto: product.variantsSharePhoto,
                 }}
               />
 

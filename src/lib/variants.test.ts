@@ -9,7 +9,11 @@ import {
   selectionToSearch,
 } from "./variants";
 
-const table = product({ handle: "walnut-dining-table-with-sculpted-base" });
+const table = product({ handle: "teak-wood-dining-table" });
+const walnutTable = product({
+  handle: "walnut-dining-table-with-sculpted-base",
+  title: "Walnut Dining Table with Sculpted Base",
+});
 const params = (qs: string) => new URLSearchParams(qs);
 
 const twoOptions = product({
@@ -28,6 +32,9 @@ const twoOptions = product({
 describe("resolveVariant", () => {
   it("falls back to the first available variant", () => {
     expect(resolveVariant(table, params(""))?.title).toBe("White Oak");
+    // ...unless the title names a finish: "Walnut Dining Table" opens on Walnut.
+    expect(resolveVariant(walnutTable, params(""))?.title).toBe("Walnut");
+    expect(resolveVariant(walnutTable, params("wood-finish=white-oak"))?.title).toBe("White Oak");
     expect(defaultVariant(twoOptions)?.id).toContain("s1");
   });
 
@@ -37,13 +44,11 @@ describe("resolveVariant", () => {
   });
 
   it("accepts Shopify-style ?variant= ids, numeric or gid", () => {
-    expect(resolveVariant(table, params("variant=walnut-dining-table-with-sculpted-base-2"))?.title).toBe("Walnut");
+    expect(resolveVariant(table, params("variant=teak-wood-dining-table-2"))?.title).toBe("Walnut");
     expect(
       resolveVariant(
         table,
-        params(
-          `variant=${encodeURIComponent("gid://shopify/ProductVariant/walnut-dining-table-with-sculpted-base-3")}`,
-        ),
+        params(`variant=${encodeURIComponent("gid://shopify/ProductVariant/teak-wood-dining-table-3")}`),
       )?.title,
     ).toBe("Ebonized Ash");
   });
@@ -84,5 +89,26 @@ describe("optionValueStates", () => {
     ]);
     const boucle = optionValueStates(twoOptions, { Fabric: "Boucle", Size: "Two seat" }, "Size");
     expect(boucle[1]).toEqual({ value: "Three seat", exists: false, available: false });
+  });
+});
+
+describe("defaultVariant names", () => {
+  const variant = (id: string, value: string) => ({
+    id,
+    title: value,
+    availableForSale: true,
+    sku: null,
+    price: { amount: 100, currencyCode: "USD" },
+    compareAtPrice: null,
+    selectedOptions: [{ name: "Wood Finish", value }],
+  });
+  const variants = [variant("1", "White Oak"), variant("2", "Walnut"), variant("3", "Ebonized Ash")];
+
+  it("opens on the finish the title names", () => {
+    expect(defaultVariant({ title: "Walnut Dining Table with Sculpted Base", variants })?.id).toBe("2");
+  });
+
+  it("falls back to the first variant in stock when the title names none", () => {
+    expect(defaultVariant({ title: "Teak Wood Dining Table", variants })?.id).toBe("1");
   });
 });

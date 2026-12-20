@@ -1,6 +1,6 @@
 import { parseMoney } from "../money";
 import { roomName } from "../rooms";
-import { sentenceCase } from "../slug";
+import { sentenceCase, titleCase } from "../slug";
 import type { Cart, Collection, PredictiveResult, Product, ProductSummary, ShopImage, Variant } from "./types";
 
 /* Raw Storefront shapes (only the fields our documents select). */
@@ -38,7 +38,7 @@ export type RawProduct = RawProductCard & {
   updatedAt: string;
   seo: { title: string | null; description: string | null };
   gallery: { nodes: RawImage[] };
-  allVariants: { nodes: RawVariant[] };
+  allVariants: { nodes: (RawVariant & { image?: { url: string } | null })[] };
   collections: { nodes: { handle: string; title: string }[] };
 };
 
@@ -141,13 +141,13 @@ export function toProductSummary(raw: RawProductCard, isMock: boolean): ProductS
   return {
     id: raw.id,
     handle: raw.handle,
-    title: raw.title.trim(),
+    title: titleCase(raw.title),
     category: productCategory(raw, isMock),
     availableForSale: raw.availableForSale,
     createdAt: raw.createdAt,
     priceMin: parseMoney(raw.priceRange.minVariantPrice),
     priceMax: parseMoney(raw.priceRange.maxVariantPrice),
-    images: toImages(raw.images.nodes, raw.title.trim()),
+    images: toImages(raw.images.nodes, titleCase(raw.title)),
     options: raw.options
       // Shopify's implicit "Title: Default Title" option is not a real choice.
       .filter((o) => !(o.optionValues.length === 1 && o.optionValues[0]?.name === "Default Title"))
@@ -185,9 +185,11 @@ export function toProduct(raw: RawProduct, isMock: boolean): Product {
     descriptionHtml: raw.descriptionHtml,
     vendor: raw.vendor,
     updatedAt: raw.updatedAt,
-    seoTitle: raw.seo.title?.trim() || summary.title,
+    seoTitle: raw.seo.title?.trim() ? titleCase(raw.seo.title) : summary.title,
     seoDescription: plainText(seoDescription || raw.descriptionHtml || raw.description),
     collections: raw.collections.nodes,
+    variantsSharePhoto:
+      raw.allVariants.nodes.length > 1 && new Set(raw.allVariants.nodes.map((v) => v.image?.url ?? "")).size === 1,
   };
 }
 
@@ -223,8 +225,10 @@ export function toCart(raw: RawCart): Cart {
         id: line.merchandise.id,
         title: line.merchandise.title,
         selectedOptions: line.merchandise.selectedOptions,
-        image: line.merchandise.image ? toImage(line.merchandise.image, line.merchandise.product.title) : null,
-        product: line.merchandise.product,
+        image: line.merchandise.image
+          ? toImage(line.merchandise.image, titleCase(line.merchandise.product.title))
+          : null,
+        product: { ...line.merchandise.product, title: titleCase(line.merchandise.product.title) },
       },
     })),
   };
@@ -236,7 +240,7 @@ export function toPredictive(raw: RawPredictive): PredictiveResult {
   return {
     products: raw.products.map((p) => ({
       handle: p.handle,
-      title: p.title.trim(),
+      title: titleCase(p.title),
       price: parseMoney(p.priceRange.minVariantPrice),
       image: p.featuredImage ? toImage(p.featuredImage, "") : null,
     })),

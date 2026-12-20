@@ -29,8 +29,8 @@ describe("image alt text", () => {
     expect(imageAlt("Oak chair", 1, 3)).toBe("Oak chair, view 2 of 3");
     const summary = toProductSummary(raw, true);
     expect(summary.images.map((i) => i.alt)).toEqual([
-      "Walnut dining table with sculpted base",
-      "Walnut dining table with sculpted base, view 2 of 2",
+      "Walnut Dining Table with Sculpted Base",
+      "Walnut Dining Table with Sculpted Base, view 2 of 2",
     ]);
   });
 
@@ -50,12 +50,12 @@ describe("productCategory", () => {
 });
 
 describe("toProductSummary", () => {
-  it("trims titles and hides Shopify's implicit Default Title option", () => {
+  it("trims and title-cases titles and hides Shopify's implicit Default Title option", () => {
     const summary = toProductSummary(
       { ...raw, options: [{ name: "Title", optionValues: [{ name: "Default Title" }] }] },
       false,
     );
-    expect(summary.title).toBe("Walnut dining table with sculpted base");
+    expect(summary.title).toBe("Walnut Dining Table with Sculpted Base");
     expect(summary.options).toEqual([]);
   });
 });

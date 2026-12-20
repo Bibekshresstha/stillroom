@@ -1,0 +1,1 @@
+Stillroom: furniture for long dinners and slow mornings. A headless Shopify storefront built with Next.js 16.

@@ -1,0 +1,464 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------- Tokens */
+
+@theme {
+  --color-*: initial;
+  --color-paper: #f4f1eb;
+  --color-paper-deep: #ebe6dc;
+  --color-ink: #1e1c19;
+  --color-ink-soft: #5c564e;
+  --color-walnut: #9a5b3c;
+  --color-walnut-deep: #7c4930;
+  --color-stone: #d9d2c5;
+  --color-sage: #7d8b74;
+  --color-sage-deep: #55634e;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Fluid display sizes on a ~1.25 scale; body stays at 16px. */
+  --text-display: clamp(2.75rem, 1.55rem + 5vw, 6rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.02em;
+  --text-headline: clamp(2rem, 1.45rem + 2.3vw, 3.5rem);
+  --text-headline--line-height: 1.04;
+  --text-headline--letter-spacing: -0.015em;
+  --text-title: clamp(1.5rem, 1.3rem + 0.9vw, 2.125rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.01em;
+
+  --ease-calm: cubic-bezier(0.2, 0.6, 0.2, 1);
+  /* Long, weighted eases for the motion layer: expo-out and a slow door. */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-door: cubic-bezier(0.65, 0, 0.15, 1);
+  --breakpoint-xs: 26rem;
+}
+
+@theme inline {
+  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ------------------------------------------------------------------ Base */
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: inherit;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-walnut);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-walnut);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  [data-tone="dark"] :focus-visible {
+    outline-color: var(--color-paper);
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(30 28 25 / 0.42);
+  }
+}
+
+/* ------------------------------------------------------------- Utilities */
+
+/* Softness and weight are baked into the font file (see layout.tsx). */
+@utility font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 360;
+}
+
+/* True small caps for labels that carry information (room, finish). */
+@utility smallcaps {
+  font-variant-caps: small-caps;
+  letter-spacing: 0.04em;
+}
+
+@utility shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 90rem;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wood grain for finish chips: layered, low-contrast stripes over the tone. */
+@utility grain {
+  background-image:
+    repeating-linear-gradient(
+      97deg,
+      rgb(255 255 255 / 0.05) 0 1px,
+      transparent 1px 7px,
+      rgb(0 0 0 / 0.045) 7px 8px,
+      transparent 8px 13px
+    ),
+    repeating-linear-gradient(93deg, transparent 0 21px, rgb(0 0 0 / 0.06) 21px 23px, transparent 23px 41px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(0 0 0 / 0.08));
+}
+
+/* ------------------------------------------------------------ Components */
+
+@layer components {
+  /* Slide-over panels built on <dialog>: focus trap, Escape and focus return are native. */
+  .sheet {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: min(28rem, 100vw);
+    max-width: 100vw;
+    padding: 0;
+    border: 0;
+    background: var(--color-paper);
+    translate: 100% 0;
+    transition:
+      translate 220ms var(--ease-calm),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  .sheet[data-side="left"] {
+    inset: 0 auto 0 0;
+    translate: -100% 0;
+  }
+  .sheet[open] {
+    translate: 0 0;
+  }
+  @starting-style {
+    .sheet[open] {
+      translate: 100% 0;
+    }
+    .sheet[data-side="left"][open] {
+      translate: -100% 0;
+    }
+  }
+  .sheet::backdrop {
+    opacity: 0;
+    transition:
+      opacity 220ms var(--ease-calm),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Merchant HTML from Shopify (product descriptions). */
+  .rich-text {
+    color: var(--color-ink-soft);
+  }
+  .rich-text > * + * {
+    margin-top: 0.85em;
+  }
+  .rich-text ul {
+    list-style: none;
+    padding: 0;
+  }
+  .rich-text li {
+    position: relative;
+    padding-left: 1.1rem;
+  }
+  .rich-text li + li {
+    margin-top: 0.5em;
+  }
+  .rich-text li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.7em;
+    width: 0.4rem;
+    height: 1px;
+    background: var(--color-walnut);
+  }
+}
+
+/* ---------------------------------------------------------------- Motion
+ * "A quiet room, revealed slowly." Every hidden or pre-animation state below
+ * is gated by html.motion, which an inline <head> script adds only when JS
+ * runs and reduced motion is off. Without it, the page renders static.
+ */
+
+/* Hero: two paper doors part from the centre over the photo. The photo
+   itself paints at full opacity underneath, so LCP is never held back. */
+[data-hero-door] {
+  display: none;
+}
+.motion [data-hero-door] {
+  display: block;
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 50.5%;
+  background: var(--color-paper);
+  animation: hero-door 1.3s var(--ease-door) 0.08s both;
+}
+.motion [data-hero-door="left"] {
+  left: 0;
+  transform-origin: 0 50%;
+}
+.motion [data-hero-door="right"] {
+  right: 0;
+  transform-origin: 100% 50%;
+}
+.motion [data-hero-zoom] {
+  animation: hero-zoom 1.8s var(--ease-expo) 0.08s both;
+}
+@keyframes hero-door {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* The headline waits for SplitText (lines rise out of masks). If the motion
+   code is late, it is shown with a plain CSS rise instead. */
+.motion:not(.motion-late) [data-hero-title]:not([data-split]) {
+  visibility: hidden;
+}
+.motion.motion-late [data-hero-title]:not([data-split]) {
+  animation: hero-title-late 0.9s var(--ease-expo) both;
+}
+@keyframes hero-title-late {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+/* Room for descenders inside SplitText's line masks. */
+[data-hero-title] .hero-line-mask {
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+/* Product cards: the hover photo crossfades in while settling from a
+   slight zoom; the main photo eases back a touch. */
+[data-card-hover] {
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 520ms var(--ease-calm),
+    transform 1100ms var(--ease-expo);
+}
+.group:hover [data-card-hover],
+.group:focus-within [data-card-hover] {
+  opacity: 1;
+  transform: scale(1);
+}
+[data-card-primary] {
+  transition: transform 1100ms var(--ease-expo);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover [data-card-primary] {
+    transform: scale(1.035);
+  }
+}
+
+/* Cart badge: the count rolls up and the badge gives one soft pulse. */
+.cart-tick {
+  animation: cart-tick 520ms var(--ease-expo) both;
+}
+.cart-pulse {
+  animation: cart-pulse 560ms var(--ease-expo);
+}
+@keyframes cart-tick {
+  from {
+    transform: translateY(80%);
+    opacity: 0;
+  }
+}
+@keyframes cart-pulse {
+  40% {
+    scale: 1.32;
+  }
+}
+
+/* Sheets: the panel slides, its content settles from a slight scale. */
+.sheet > * {
+  transform-origin: 100% 50%;
+  transition:
+    scale 480ms var(--ease-expo),
+    opacity 320ms var(--ease-calm);
+}
+.sheet[data-side="left"] > * {
+  transform-origin: 0 50%;
+}
+@starting-style {
+  .sheet[open] > * {
+    scale: 0.965;
+    opacity: 0.4;
+  }
+}
+
+/* Material study: the WebGL canvas replaces the CSS finish chips once its
+   first frame is drawn. The links stay in place as the keyboard and pointer
+   targets; the canvas never takes pointer events. */
+[data-study-stage] > canvas {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: -24%;
+  height: 146%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-calm);
+}
+[data-study-stage][data-mode="3d"] > canvas {
+  opacity: 1;
+}
+[data-study-stage] [data-study-chip] {
+  transition: opacity 700ms var(--ease-calm);
+}
+[data-study-stage][data-mode="3d"] [data-study-chip] {
+  opacity: 0;
+}
+[data-study-stage][data-mode="3d"] [data-study-note] {
+  opacity: 0;
+  transform: translateY(0.4rem);
+  transition:
+    opacity 420ms var(--ease-calm),
+    transform 700ms var(--ease-expo);
+}
+[data-study-stage][data-mode="3d"] a:hover [data-study-note],
+[data-study-stage][data-mode="3d"] a:focus-visible [data-study-note] {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  [data-study-stage][data-mode="3d"] [data-study-note] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lenis smooth scroll (its recommended CSS, inlined). */
+html {
+  scrollbar-gutter: stable;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* Card -> product page: the photo morphs (React <ViewTransition>). */
+::view-transition-group(.morph) {
+  animation-duration: 620ms;
+  animation-timing-function: var(--ease-expo);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: morph-soften;
+}
+@keyframes morph-soften {
+  35% {
+    filter: blur(2px);
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

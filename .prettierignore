@@ -1,0 +1,10 @@
+.next
+node_modules
+package-lock.json
+.verify
+coverage
+playwright-report
+test-results
+.team
+.lighthouse
+src/generated/

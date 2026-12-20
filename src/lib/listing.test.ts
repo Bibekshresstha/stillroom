@@ -131,7 +131,8 @@ describe("facets", () => {
     const facets = buildFacets(all);
     expect(facets.total).toBe(3);
     expect(facets.inStock).toBe(2);
-    expect(facets.price).toEqual({ min: 79, max: 3200, currencyCode: "USD" });
+    expect(facets.price).toMatchObject({ min: 79, max: 3200, currencyCode: "USD" });
+    expect(facets.price?.histogram.reduce((a, b) => a + b, 0)).toBe(facets.total);
     expect(facets.types.map((t) => [t.slug, t.count])).toEqual([
       ["dining-chairs", 1],
       ["dining-tables", 1],

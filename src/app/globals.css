@@ -462,3 +462,112 @@ html.lenis body {
     animation: none !important;
   }
 }
+
+/* ---------- Price range slider (components/listing/price-range.tsx) ---------- */
+.price-range {
+  --thumb: 22px;
+}
+@media (pointer: coarse) {
+  .price-range {
+    --thumb: 28px; /* comfortable touch target */
+  }
+}
+/* Two native ranges stacked on one track: only their thumbs take pointer input. */
+.price-range input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: var(--thumb);
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.price-range input[type="range"]:focus-visible {
+  outline: none; /* the ring goes on the thumb, not the whole track */
+}
+.price-range input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--thumb);
+  background: transparent;
+}
+.price-range input[type="range"]::-moz-range-track {
+  height: var(--thumb);
+  background: transparent;
+}
+.price-range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--color-ink) 0 2.5px, var(--color-paper) 3px);
+  box-shadow:
+    0 1px 2px rgb(30 28 25 / 0.16),
+    0 6px 14px -6px rgb(30 28 25 / 0.35);
+  cursor: grab;
+  transition:
+    transform 160ms var(--ease-calm),
+    box-shadow 160ms var(--ease-calm);
+}
+.price-range input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--color-ink) 0 2.5px, var(--color-paper) 3px);
+  box-shadow:
+    0 1px 2px rgb(30 28 25 / 0.16),
+    0 6px 14px -6px rgb(30 28 25 / 0.35);
+  cursor: grab;
+  transition:
+    transform 160ms var(--ease-calm),
+    box-shadow 160ms var(--ease-calm);
+}
+.price-range input[type="range"]:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.14);
+}
+.price-range input[type="range"]:active::-moz-range-thumb {
+  cursor: grabbing;
+  transform: scale(1.14);
+}
+.price-range input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px var(--color-paper),
+    0 0 0 5px var(--color-ink);
+}
+.price-range input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 3px var(--color-paper),
+    0 0 0 5px var(--color-ink);
+}
+/* The price under each thumb, with a small tick pointing up at it. */
+.price-range .price-tag {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  padding-top: 7px;
+}
+.price-range .price-tag::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--tick, 50%);
+  width: 1px;
+  height: 5px;
+  background: var(--color-ink-soft);
+}
+/* Separate rules: a browser drops a whole rule over one vendor selector it doesn't know. */
+@media (prefers-reduced-motion: reduce) {
+  .price-range input[type="range"]::-webkit-slider-thumb {
+    transition: none;
+  }
+  .price-range input[type="range"]::-moz-range-thumb {
+    transition: none;
+  }
+}

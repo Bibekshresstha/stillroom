@@ -1,11 +1,11 @@
 "use client";
 
-import type { ChangeEvent, FormEvent } from "react";
+import { useRef, type ChangeEvent, type FormEvent } from "react";
 import { buttonQuiet } from "@/components/ui/styles";
 import { defaultSort, type Facets, type ListingMode, type ListingParams } from "@/lib/listing";
-import { formatMoney } from "@/lib/money";
 import { swatchColor } from "@/lib/swatches";
 import { useListingNav } from "./listing-nav";
+import { PriceRange } from "./price-range";
 
 type Props = {
   facets: Facets;
@@ -33,28 +33,45 @@ function formToHref(form: HTMLFormElement, pathname: string): string {
 }
 
 /**
- * A plain GET form: without JavaScript it submits and the server filters.
- * With JavaScript, checkbox changes apply at once and price applies on submit.
+ * A GET form, so every filter lives in the URL. Checkbox changes apply at
+ * once and the price slider applies when a thumb is let go.
  */
 export function FilterForm({ facets, params, mode, pathname, extra = {}, idPrefix }: Props) {
   const { navigate, currentSearch } = useListingNav();
-  const currency = facets.price?.currencyCode ?? "USD";
-  const price = (n: number) => formatMoney({ amount: n, currencyCode: currency });
+  const form = useRef<HTMLFormElement>(null);
 
   // The form's hidden sort input reflects the last render; a sort change that
   // is still loading wins over it.
-  function hrefFrom(form: HTMLFormElement): string {
-    const url = new URL(formToHref(form, pathname), window.location.href);
+  function hrefFrom(el: HTMLFormElement, price?: { min: number | null; max: number | null }): string {
+    const url = new URL(formToHref(el, pathname), window.location.href);
     const sort = currentSearch().sort;
     const latestSort = Array.isArray(sort) ? sort[0] : sort;
     if (latestSort && latestSort !== defaultSort(mode)) url.searchParams.set("sort", latestSort);
     else url.searchParams.delete("sort");
+    if (price) {
+      // The slider has no form fields; its values arrive here. A new price range starts at page 1.
+      for (const key of ["min", "max"] as const) {
+        const amount = price[key];
+        if (amount === null) url.searchParams.delete(key);
+        else url.searchParams.set(key, String(amount));
+      }
+      url.searchParams.delete("page");
+    } else {
+      // Keep the price already in the address (the slider's inputs aren't form fields).
+      const latest = currentSearch();
+      for (const key of ["min", "max"] as const) {
+        const raw = latest[key];
+        const amount = Array.isArray(raw) ? raw[0] : raw;
+        if (amount) url.searchParams.set(key, amount);
+      }
+    }
     return `${url.pathname}${url.search}`;
   }
 
   function onChange(event: ChangeEvent<HTMLFormElement>) {
     const target = event.target as unknown as HTMLInputElement;
-    if (target.type === "number") return; // Price waits for Apply.
+    // The price slider commits itself on release; the no-JS number fields never fire here.
+    if (target.type === "range" || target.type === "number") return;
     navigate(hrefFrom(event.currentTarget));
   }
 
@@ -66,7 +83,14 @@ export function FilterForm({ facets, params, mode, pathname, extra = {}, idPrefi
   const typeFacet = facets.types.length > 1 ? facets.types : [];
 
   return (
-    <form action={pathname} method="get" onChange={onChange} onSubmit={onSubmit} className="flex flex-col gap-8">
+    <form
+      ref={form}
+      action={pathname}
+      method="get"
+      onChange={onChange}
+      onSubmit={onSubmit}
+      className="flex flex-col gap-8"
+    >
       {Object.entries(extra).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
@@ -84,42 +108,12 @@ export function FilterForm({ facets, params, mode, pathname, extra = {}, idPrefi
       {facets.price ? (
         <fieldset>
           <legend className={groupTitle}>Price</legend>
-          <div className="mt-3 flex items-end gap-2">
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-ink-soft" htmlFor={`${idPrefix}-min`}>
-              From
-              <input
-                id={`${idPrefix}-min`}
-                type="number"
-                name="min"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                defaultValue={params.min ?? ""}
-                placeholder={String(facets.price.min)}
-                className="h-11 w-full min-w-0 rounded-[3px] border border-stone bg-white/60 px-3 text-ink tabular placeholder:text-ink-soft/70"
-              />
-            </label>
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-ink-soft" htmlFor={`${idPrefix}-max`}>
-              To
-              <input
-                id={`${idPrefix}-max`}
-                type="number"
-                name="max"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                defaultValue={params.max ?? ""}
-                placeholder={String(facets.price.max)}
-                className="h-11 w-full min-w-0 rounded-[3px] border border-stone bg-white/60 px-3 text-ink tabular placeholder:text-ink-soft/70"
-              />
-            </label>
-          </div>
-          <p className="mt-2 text-sm text-ink-soft">
-            {price(facets.price.min)} to {price(facets.price.max)} in this list
-          </p>
-          <button type="submit" className={`${buttonQuiet} mt-3 min-h-10 w-full`}>
-            Apply price
-          </button>
+          <PriceRange
+            idPrefix={idPrefix}
+            bounds={facets.price}
+            value={{ min: params.min, max: params.max }}
+            onCommit={(min, max) => form.current && navigate(hrefFrom(form.current, { min, max }))}
+          />
         </fieldset>
       ) : null}
 

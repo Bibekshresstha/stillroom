@@ -10,6 +10,7 @@
  * linked as "/collections/all?wood-finish=walnut".
  */
 import { slugify } from "./slug";
+import { priceHistogram, priceScale } from "./price-scale";
 import type { ProductSummary } from "./shopify/types";
 
 export const PAGE_SIZE = 12;
@@ -144,7 +145,8 @@ export type OptionFacet = { name: string; slug: string; values: FacetValue[] };
 export type Facets = {
   total: number;
   inStock: number;
-  price: { min: number; max: number; currencyCode: string } | null;
+  /** histogram: products per slice of the price slider (see price-scale.ts). */
+  price: { min: number; max: number; currencyCode: string; histogram: number[] } | null;
   types: FacetValue[];
   options: OptionFacet[];
 };
@@ -184,7 +186,17 @@ export function buildFacets(products: ProductSummary[]): Facets {
   return {
     total: products.length,
     inStock: products.filter((p) => p.availableForSale).length,
-    price: products.length ? { min: Math.floor(min), max: Math.ceil(max), currencyCode } : null,
+    price: products.length
+      ? {
+          min: Math.floor(min),
+          max: Math.ceil(max),
+          currencyCode,
+          histogram: priceHistogram(
+            products.map((p) => p.priceMin.amount),
+            priceScale(Math.floor(min), Math.ceil(max)),
+          ),
+        }
+      : null,
     types: [...types.values()].sort((a, b) => a.label.localeCompare(b.label)),
     options: [...options.entries()].map(([slug, group]) => ({
       name: group.name,
